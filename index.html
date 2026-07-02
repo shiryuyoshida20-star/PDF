@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>げんこうPDF ― PDF文字起こし帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700;800&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F5EFE1;
+    --paper-dark:#EAE0C8;
+    --paper-card:#FBF7EC;
+    --grid-red:#C1443B;
+    --grid-red-soft:#C1443B33;
+    --ink:#2B2620;
+    --ink-light:#6B6156;
+    --ink-faint:#948A79;
+    --stamp:#A83232;
+    --stamp-dark:#8B2828;
+    --success:#4C6B4F;
+    --line:#DED2B4;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #FFFdf5 0%, transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    font-family:"Noto Sans JP", sans-serif;
+    line-height:1.7;
+    min-height:100vh;
+  }
+  ::selection{background:var(--grid-red-soft);}
+
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px 80px;}
+
+  /* ---------- Hero: genkou-youshi grid ---------- */
+  header.hero{
+    padding:56px 20px 40px;
+    text-align:center;
+    position:relative;
+  }
+  .grid-title{
+    display:inline-grid;
+    grid-template-columns:repeat(5, minmax(46px,56px));
+    gap:0;
+    margin:0 auto 18px;
+    border:1.5px solid var(--grid-red);
+  }
+  .grid-title span{
+    aspect-ratio:1/1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:"Shippori Mincho", serif;
+    font-weight:800;
+    font-size:clamp(22px,4.2vw,30px);
+    color:var(--ink);
+    border-right:1px solid var(--grid-red-soft);
+    border-bottom:1px solid var(--grid-red-soft);
+    background:var(--paper-card);
+  }
+  .grid-title span:nth-child(5n){border-right:none;}
+  .grid-title span:empty::before{
+    content:"";
+    display:block;
+    width:6px;height:6px;
+    border-radius:50%;
+    background:var(--ink-faint);
+    opacity:.5;
+  }
+  .hero p.lead{
+    color:var(--ink-light);
+    font-size:14.5px;
+    max-width:460px;
+    margin:0 auto;
+    letter-spacing:.02em;
+  }
+  .hero .stamp{
+    position:absolute;
+    top:36px; right:calc(50% - 260px);
+    width:64px;height:64px;
+    border:2.5px solid var(--stamp);
+    border-radius:6px;
+    color:var(--stamp);
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Shippori Mincho",serif;
+    font-weight:700;
+    font-size:13px;
+    line-height:1.3;
+    text-align:center;
+    transform:rotate(-8deg);
+    opacity:.85;
+  }
+  @media (max-width:680px){ .hero .stamp{display:none;} }
+
+  /* ---------- Section card ---------- */
+  .card{
+    background:var(--paper-card);
+    border:1px solid var(--line);
+    border-radius:4px;
+    box-shadow:0 1px 0 var(--line), 0 10px 24px -18px rgba(43,38,32,.4);
+    padding:26px 26px 28px;
+    margin-bottom:22px;
+  }
+  .card h2{
+    font-family:"Shippori Mincho", serif;
+    font-size:16px;
+    font-weight:700;
+    margin:0 0 14px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    color:var(--ink);
+  }
+  .card h2 .no{
+    font-size:11px;
+    color:#fff;
+    background:var(--grid-red);
+    border-radius:2px;
+    padding:2px 7px;
+    font-family:"Noto Sans JP",sans-serif;
+    font-weight:600;
+    letter-spacing:.05em;
+  }
+
+  /* ---------- Drop zone ---------- */
+  .dropzone{
+    border:1.5px dashed var(--ink-faint);
+    border-radius:4px;
+    padding:34px 20px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+    position:relative;
+  }
+  .dropzone:hover, .dropzone.drag{
+    border-color:var(--grid-red);
+    background:#FFF9EE;
+  }
+  .dropzone .icon{font-size:28px;margin-bottom:8px;display:block;}
+  .dropzone .main{font-weight:600;font-size:14.5px;}
+  .dropzone .sub{font-size:12.5px;color:var(--ink-faint);margin-top:6px;}
+  .dropzone input{display:none;}
+  .file-chip{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--paper-dark);
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:6px 12px;
+    font-size:13px;
+    margin-top:14px;
+  }
+  .file-chip button{
+    border:none;background:none;color:var(--stamp);cursor:pointer;font-size:13px;
+    padding:0;font-weight:600;
+  }
+
+  /* ---------- Options ---------- */
+  .opts{display:flex;flex-wrap:wrap;gap:22px;margin-top:16px;}
+  .opt-group{display:flex;flex-direction:column;gap:8px;}
+  .opt-label{font-size:12px;color:var(--ink-light);font-weight:600;letter-spacing:.03em;}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;}
+  .seg button{
+    border:none;background:var(--paper);color:var(--ink-light);
+    padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;
+    border-right:1px solid var(--line);
+  }
+  .seg button:last-child{border-right:none;}
+  .seg button.active{background:var(--grid-red);color:#fff;font-weight:600;}
+  .checkline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-light);}
+  .checkline input{accent-color:var(--grid-red);}
+
+  .run-btn{
+    margin-top:20px;
+    width:100%;
+    background:var(--grid-red);
+    color:#fff;
+    border:none;
+    border-radius:3px;
+    padding:13px 18px;
+    font-size:14.5px;
+    font-weight:700;
+    letter-spacing:.04em;
+    cursor:pointer;
+    font-family:"Noto Sans JP",sans-serif;
+    transition:background .15s ease, opacity .15s ease;
+  }
+  .run-btn:hover{background:var(--stamp-dark);}
+  .run-btn:disabled{opacity:.45;cursor:not-allowed;}
+
+  /* ---------- Progress log ---------- */
+  .pagelist{
+    display:flex;flex-direction:column;gap:0;
+    margin-top:16px;
+    border-top:1px solid var(--line);
+  }
+  .pagerow{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:9px 2px;
+    border-bottom:1px solid var(--line);
+    font-size:13px;
+  }
+  .pagerow .pname{color:var(--ink);}
+  .pagerow .pstatus{
+    font-size:11.5px;font-weight:600;letter-spacing:.03em;
+    padding:2px 9px;border-radius:10px;
+  }
+  .pstatus.wait{color:var(--ink-faint);background:var(--paper-dark);}
+  .pstatus.run{color:#8A5A16;background:#FCEDCB;}
+  .pstatus.ocr{color:#6D4A9C;background:#EDE3F7;}
+  .pstatus.done{color:var(--success);background:#E1EAE1;}
+  .pstatus.err{color:var(--stamp);background:#F6DCDC;}
+
+  .progressbar{
+    height:5px;background:var(--paper-dark);border-radius:3px;overflow:hidden;margin-top:14px;
+  }
+  .progressbar > div{height:100%;background:var(--grid-red);width:0%;transition:width .2s ease;}
+  .progress-text{font-size:12px;color:var(--ink-light);margin-top:6px;}
+
+  /* ---------- Output ---------- */
+  .output-wrap{position:relative;}
+  .output{
+    width:100%;
+    min-height:280px;
+    max-height:520px;
+    overflow-y:auto;
+    resize:vertical;
+    padding:20px 20px 20px 28px;
+    border:1px solid var(--line);
+    border-radius:3px;
+    background-color:#FFFDF6;
+    background-image:
+      linear-gradient(var(--grid-red-soft) 1px, transparent 1px);
+    background-size:100% 1.85em;
+    font-family:"Noto Sans JP", monospace;
+    font-size:14.5px;
+    line-height:1.85em;
+    color:var(--ink);
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+  .output::before{
+    content:"";
+    position:absolute;
+    left:18px; top:0; bottom:0;
+    width:1px;
+    background:var(--grid-red-soft);
+  }
+  .output:empty::after{
+    content:"ここに文字起こし結果が表示されます。";
+    color:var(--ink-faint);
+  }
+  .output-actions{
+    display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;
+  }
+  .ghost-btn{
+    background:var(--paper);
+    border:1px solid var(--line);
+    color:var(--ink);
+    padding:9px 16px;
+    border-radius:3px;
+    font-size:13px;
+    cursor:pointer;
+    font-family:inherit;
+    font-weight:600;
+  }
+  .ghost-btn:hover{border-color:var(--grid-red);color:var(--grid-red);}
+  .ghost-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+  .note{
+    font-size:12px;color:var(--ink-faint);margin-top:14px;line-height:1.7;
+  }
+
+  footer{
+    text-align:center;font-size:11.5px;color:var(--ink-faint);
+    padding:20px;
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="stamp">読取<br>済</div>
+  <div class="grid-title" aria-hidden="true">
+    <span>文</span><span>字</span><span>起</span><span>こ</span><span>し</span>
+  </div>
+  <p class="lead">PDFをドロップするだけで、埋め込みテキストの抽出とスキャン画像のOCRを自動で使い分けて全文を書き起こします。処理はすべてブラウザ内で完結し、ファイルはサーバーに送信されません。</p>
+</header>
+
+<div class="wrap">
+
+  <section class="card">
+    <h2><span class="no">01</span>PDFを入れる</h2>
+    <div class="dropzone" id="dropzone">
+      <span class="icon">📄</span>
+      <div class="main">クリックして選択、またはドラッグ&ドロップ</div>
+      <div class="sub">.pdf ファイル 1点</div>
+      <input type="file" id="fileInput" accept="application/pdf">
+    </div>
+    <div id="fileChipWrap"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">02</span>読み取り方法</h2>
+    <div class="opts">
+      <div class="opt-group">
+        <span class="opt-label">OCR言語</span>
+        <div class="seg" id="langSeg">
+          <button data-lang="jpn+eng" class="active">日本語+英語</button>
+          <button data-lang="jpn">日本語のみ</button>
+          <button data-lang="eng">英語のみ</button>
+        </div>
+      </div>
+      <div class="opt-group">
+        <span class="opt-label">動作</span>
+        <label class="checkline">
+          <input type="checkbox" id="forceOcr">
+          すべてのページを強制的にOCRする(通常は文字が無いページのみ自動でOCR)
+        </label>
+      </div>
+    </div>
+    <button class="run-btn" id="runBtn" disabled>文字起こしを開始</button>
+    <div class="progressbar"><div id="progressFill"></div></div>
+    <div class="progress-text" id="progressText"></div>
+    <div class="pagelist" id="pagelist"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">03</span>結果</h2>
+    <div class="output-wrap">
+      <div class="output" id="output" tabindex="0"></div>
+    </div>
+    <div class="output-actions">
+      <button class="ghost-btn" id="copyBtn" disabled>コピーする</button>
+      <button class="ghost-btn" id="downloadBtn" disabled>.txtでダウンロード</button>
+      <button class="ghost-btn" id="clearBtn" disabled>結果をクリア</button>
+    </div>
+    <p class="note">埋め込みテキストが取得できるページはそのまま抽出し、文字がほとんど無い(=スキャン画像の)ページは自動でOCRに切り替えます。OCRの精度は元画像の解像度や傾きに左右されます。縦書きPDFは読み取り順が乱れる場合があります。</p>
+  </section>
+
+</div>
+
+<footer>ブラウザ内処理・データ送信なし</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js" defer></script>
+<script>
+// defer付きの外部スクリプト(pdf.js等)がすべて読み込み終わってから
+// このアプリ本体を動かす。インラインscriptには defer は効かないため、
+// DOMContentLoaded を使って明示的に順番を保証する。
+document.addEventListener('DOMContentLoaded', function(){
+(function(){
+  // pdf.worker.min.js は上の <script> タグで静的に読み込み済み。
+  // これによりグローバルに pdfjsWorker が定義されるため、pdf.js は
+  // 実行時に何も動的取得することなく、既存のワーカー実装(フェイクワーカー)
+  // をそのまま使える。
+  // (実行時に動的取得しようとすると、環境によっては
+  //  クロスオリジンWorker生成が禁止されていて失敗するため)
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdfWorkerReady = Promise.resolve();
+
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const fileChipWrap = document.getElementById('fileChipWrap');
+  const runBtn = document.getElementById('runBtn');
+  const langSeg = document.getElementById('langSeg');
+  const forceOcr = document.getElementById('forceOcr');
+  const pagelist = document.getElementById('pagelist');
+  const progressFill = document.getElementById('progressFill');
+  const progressText = document.getElementById('progressText');
+  const output = document.getElementById('output');
+  const copyBtn = document.getElementById('copyBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const clearBtn = document.getElementById('clearBtn');
+
+  let currentFile = null;
+  let currentLang = 'jpn+eng';
+  let ocrWorker = null;
+  let running = false;
+
+  // --- file selection ---
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.classList.remove('drag');
+    const f = e.dataTransfer.files[0];
+    if (f) setFile(f);
+  });
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) setFile(e.target.files[0]);
+  });
+
+  function setFile(f){
+    if (f.type !== 'application/pdf' && !f.name.toLowerCase().endsWith('.pdf')){
+      alert('PDFファイルを選んでください。');
+      return;
+    }
+    currentFile = f;
+    fileChipWrap.innerHTML = '';
+    const chip = document.createElement('div');
+    chip.className = 'file-chip';
+    chip.innerHTML = `<span>📎 ${escapeHtml(f.name)}</span> <button type="button">✕</button>`;
+    chip.querySelector('button').addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      currentFile = null;
+      fileChipWrap.innerHTML = '';
+      runBtn.disabled = true;
+    });
+    fileChipWrap.appendChild(chip);
+    runBtn.disabled = false;
+  }
+
+  // --- language segmented control ---
+  langSeg.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    [...langSeg.children].forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentLang = btn.dataset.lang;
+  });
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function setPageStatus(idx, status, label){
+    const row = document.getElementById('prow-' + idx);
+    if (!row) return;
+    const badge = row.querySelector('.pstatus');
+    badge.className = 'pstatus ' + status;
+    badge.textContent = label;
+  }
+
+  async function getOcrWorker(lang){
+    if (ocrWorker && ocrWorker.__lang === lang) return ocrWorker;
+    if (ocrWorker) { await ocrWorker.terminate(); ocrWorker = null; }
+    progressText.textContent = 'OCRエンジンを準備中(初回は言語データのダウンロードに時間がかかります)…';
+    let worker;
+    try {
+      // workerBlobURL: true (既定) で、Tesseract側もWorkerスクリプトをBlob化してから読み込む
+      worker = await Tesseract.createWorker(lang, 1, { workerBlobURL: true });
+    } catch (e) {
+      const msg = String(e && e.message || e);
+      if (msg.includes('Worker') || msg.includes('SecurityError')){
+        throw new Error('この画面(プレビュー)ではWebワーカーが制限されているため、OCRを実行できません。ダウンロードしたHTMLファイルをブラウザで直接開くか、Webサーバーにデプロイしてからお試しください。埋め込みテキストの抽出のみで良いページは、このままご利用いただけます。');
+      }
+      throw e;
+    }
+    worker.__lang = lang;
+    ocrWorker = worker;
+    return worker;
+  }
+
+  async function run(){
+    if (!currentFile || running) return;
+    running = true;
+    runBtn.disabled = true;
+    runBtn.textContent = '準備中…';
+    await pdfWorkerReady;
+    runBtn.textContent = '処理中…';
+    output.textContent = '';
+    copyBtn.disabled = true; downloadBtn.disabled = true; clearBtn.disabled = true;
+    pagelist.innerHTML = '';
+    progressFill.style.width = '0%';
+    progressText.textContent = 'PDFを読み込み中…';
+
+    try {
+      const buf = await currentFile.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const numPages = pdf.numPages;
+
+      for (let i = 1; i <= numPages; i++){
+        const row = document.createElement('div');
+        row.className = 'pagerow';
+        row.id = 'prow-' + i;
+        row.innerHTML = `<span class="pname">ページ ${i} / ${numPages}</span><span class="pstatus wait">待機中</span>`;
+        pagelist.appendChild(row);
+      }
+
+      const results = [];
+
+      for (let i = 1; i <= numPages; i++){
+        progressText.textContent = `ページ ${i} / ${numPages} を処理中…`;
+        setPageStatus(i, 'run', '読み取り中');
+
+        const page = await pdf.getPage(i);
+        let pageText = '';
+
+        if (!forceOcr.checked){
+          const content = await page.getTextContent();
+          pageText = content.items.map(it => it.str).join(' ').replace(/\s+/g, m => m.includes('\n') ? '\n' : ' ').trim();
+        }
+
+        const needsOcr = forceOcr.checked || pageText.replace(/\s/g, '').length < 8;
+
+        if (needsOcr){
+          setPageStatus(i, 'ocr', 'OCR中');
+          const viewport = page.getViewport({ scale: 2.2 });
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          const worker = await getOcrWorker(currentLang);
+          const { data } = await worker.recognize(canvas);
+          pageText = (data.text || '').trim();
+        }
+
+        results.push({ page: i, text: pageText });
+        setPageStatus(i, 'done', '完了');
+        progressFill.style.width = Math.round((i / numPages) * 100) + '%';
+      }
+
+      const fullText = results.map(r => `――― ページ ${r.page} ―――\n${r.text || '(テキストなし)'}`).join('\n\n');
+      output.textContent = fullText;
+      copyBtn.disabled = false; downloadBtn.disabled = false; clearBtn.disabled = false;
+      progressText.textContent = `完了:全 ${numPages} ページを書き起こしました。`;
+
+    } catch (err){
+      console.error(err);
+      const msg = err && err.message ? err.message : String(err);
+      progressText.textContent = 'エラーが発生しました:' + msg;
+      if (msg.includes('Webワーカーが制限')){
+        alert(msg + '\n\n(すでに完了したページまでの結果は破棄されています。「すべてのページを強制的にOCRする」のチェックを外し、必要なページだけ手動確認する運用も検討してください。)');
+      } else {
+        alert('処理中にエラーが発生しました。ファイルが破損していないか、対応形式かご確認ください。\n\n' + msg);
+      }
+    } finally {
+      running = false;
+      runBtn.disabled = false;
+      runBtn.textContent = '文字起こしを開始';
+    }
+  }
+
+  runBtn.addEventListener('click', run);
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(output.textContent);
+      const orig = copyBtn.textContent;
+      copyBtn.textContent = 'コピーしました';
+      setTimeout(() => copyBtn.textContent = orig, 1500);
+    } catch {
+      alert('コピーに失敗しました。テキストを選択して手動でコピーしてください。');
+    }
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    const blob = new Blob([output.textContent], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const base = currentFile ? currentFile.name.replace(/\.pdf$/i, '') : 'transcript';
+    a.href = url;
+    a.download = base + '_文字起こし.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  clearBtn.addEventListener('click', () => {
+    output.textContent = '';
+    pagelist.innerHTML = '';
+    progressFill.style.width = '0%';
+    progressText.textContent = '';
+    copyBtn.disabled = true; downloadBtn.disabled = true; clearBtn.disabled = true;
+  });
+
+})();
+});
+</script>
+</body>
+</html>
